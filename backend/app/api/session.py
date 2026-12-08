@@ -1,0 +1,120 @@
+from fastapi import APIRouter, HTTPException, Request, Response
+from datetime import datetime, timezone
+
+from app.config import settings
+from app.schemas.session import SessionRequest, SessionInfo
+from app.stores.session_store import SessionStore
+
+router = APIRouter()
+
+session_store = SessionStore()
+
+
+
+def start_session(request: Request, response: Response) -> SessionInfo:
+    session_id = request.cookies.get("session_id")
+
+    session = None
+
+    if session_id:
+        session = session_store.get(session_id)
+
+    if session is None:
+        session = session_store.create()
+    else:
+        session = session_store.touch(session.id)
+
+    response.set_cookie(
+        key="session_id",
+        value=session.id,
+        httponly=True,
+        samesite="lax",
+    )
+
+    idle_seconds = int(
+        (datetime.now(timezone.utc) - session.last_active).total_seconds()
+    )
+
+    idle_seconds_remaining = max(
+        0,
+        settings.SESSION_IDLE_TTL_SECONDS - idle_seconds
+        )
+
+    return SessionInfo(
+        session_id=session.id,
+        status="active",
+        expires_after_idle_seconds=settings.SESSION_IDLE_TTL_SECONDS,
+        idle_seconds_remaining=idle_seconds_remaining,
+        document=None,
+        limits={
+            "max_file_mb": settings.MAX_FILE_MB,
+            "max_pages": settings.MAX_PAGES,
+        },
+    )
+
+
+def ping_session(request: Request) -> SessionInfo:
+    session_id = request.cookies.get("session_id")
+
+    if not session_id:
+        raise HTTPException(status_code=401, detail="Session not found")
+
+    session = session_store.touch(session_id)
+
+    if session is None:
+        raise HTTPException(status_code=401, detail="Session expired")
+
+    idle_seconds = int(
+        (datetime.now(timezone.utc) - session.last_active).total_seconds()
+    )
+
+    idle_seconds_remaining = max(
+        0,
+        settings.SESSION_IDLE_TTL_SECONDS - idle_seconds
+        )
+
+    return SessionInfo(
+        session_id=session.id,
+        status="active",
+        expires_after_idle_seconds=settings.SESSION_IDLE_TTL_SECONDS,
+        idle_seconds_remaining=idle_seconds_remaining,
+        document=None,
+        limits={
+            "max_file_mb": settings.MAX_FILE_MB,
+            "max_pages": settings.MAX_PAGES,
+        },
+    )
+
+
+def end_session(request: Request, response: Response):
+    session_id = request.cookies.get("session_id")
+
+    if session_id:
+        session_store.delete(session_id)
+
+    response.delete_cookie(key="session_id")
+    response.status_code = 204
+
+    return response
+
+
+
+@router.post("/session")
+async def manage_session(
+    payload: SessionRequest,
+    request: Request,
+    response: Response,
+):
+    if payload.action == "start":
+        return start_session(request, response)
+
+    if payload.action == "ping":
+        return ping_session(request)
+
+    if payload.action == "end":
+        return end_session(request, response)
+
+        raise HTTPException(
+        status_code=400,
+        detail="Invalid session action"
+    )
