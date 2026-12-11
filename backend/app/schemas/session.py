@@ -2,6 +2,7 @@ from typing import Literal
 
 from pydantic import BaseModel
 
+
 class SessionRequest(BaseModel):
     action: Literal["start", "ping", "end"]
 

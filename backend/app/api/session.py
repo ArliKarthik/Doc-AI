@@ -1,14 +1,12 @@
-from fastapi import APIRouter, HTTPException, Request, Response
 from datetime import datetime, timezone
 
+from fastapi import APIRouter, HTTPException, Request, Response
+
 from app.config import settings
-from app.schemas.session import SessionRequest, SessionInfo
-from app.stores.session_store import SessionStore
+from app.schemas.session import SessionInfo, SessionRequest
+from app.stores.session_store import session_store
 
 router = APIRouter()
-
-session_store = SessionStore()
-
 
 
 def start_session(request: Request, response: Response) -> SessionInfo:

@@ -3,7 +3,6 @@ from fastapi import FastAPI
 from app.api.health import router as health_router
 from app.api.session import router as session_router
 
-
 app = FastAPI(
     title="Document Chat Assistant",
     description="A session-based RAG application",

@@ -4,6 +4,7 @@ from uuid import uuid4
 
 from app.domain.session import Session
 
+
 class SessionStore:
 
     def __init__(self):
@@ -44,3 +45,6 @@ class SessionStore:
                 for session in self._sessions.values()
                 if now - session.last_active > timedelta(seconds=ttl)
                 ]
+
+# Shared SessionStore instance
+session_store = SessionStore()

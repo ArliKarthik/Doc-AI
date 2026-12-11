@@ -1,0 +1,5 @@
+Document Chat Assistant
+
+This is a sample text document.
+
+We are testing TXT extraction.
