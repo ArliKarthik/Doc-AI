@@ -21,7 +21,7 @@ def test_start_session():
     assert data["status"] == "active"
     assert data["expires_after_idle_seconds"] == 1800
     assert data["idle_seconds_remaining"] <= 1800
-    assert data["document"] is None
+    assert data["documents"] == []
 
     assert "session_id" in response.cookies
 

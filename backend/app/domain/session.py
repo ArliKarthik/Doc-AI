@@ -1,6 +1,7 @@
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
-from typing import Any
+
+from app.domain.document import Document
 
 
 @dataclass
@@ -12,5 +13,5 @@ class Session:
     last_active: datetime = field(
         default_factory=lambda: datetime.now(timezone.utc)
     )
-    document: Any | None = None
+    documents: list[Document] = field(default_factory=list)
     history: list = field(default_factory=list)

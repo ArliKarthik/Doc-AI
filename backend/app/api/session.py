@@ -9,6 +9,18 @@ from app.stores.session_store import session_store
 router = APIRouter()
 
 
+def get_session_documents(session):
+    return [
+        {
+            "id": document.id,
+            "filename": document.filename,
+            "file_type": document.file_type,
+            "uploaded_at": document.uploaded_at,
+            "status": document.status,
+        }
+        for document in session.documents
+    ]
+
 def start_session(request: Request, response: Response) -> SessionInfo:
     session_id = request.cookies.get("session_id")
 
@@ -43,7 +55,7 @@ def start_session(request: Request, response: Response) -> SessionInfo:
         status="active",
         expires_after_idle_seconds=settings.SESSION_IDLE_TTL_SECONDS,
         idle_seconds_remaining=idle_seconds_remaining,
-        document=None,
+        documents=get_session_documents(session),
         limits={
             "max_file_mb": settings.MAX_FILE_MB,
             "max_pages": settings.MAX_PAGES,
@@ -76,7 +88,7 @@ def ping_session(request: Request) -> SessionInfo:
         status="active",
         expires_after_idle_seconds=settings.SESSION_IDLE_TTL_SECONDS,
         idle_seconds_remaining=idle_seconds_remaining,
-        document=None,
+        documents=get_session_documents(session),
         limits={
             "max_file_mb": settings.MAX_FILE_MB,
             "max_pages": settings.MAX_PAGES,
@@ -112,7 +124,7 @@ async def manage_session(
     if payload.action == "end":
         return end_session(request, response)
 
-        raise HTTPException(
+    raise HTTPException(
         status_code=400,
-        detail="Invalid session action"
+        detail="Invalid session action",
     )

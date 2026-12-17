@@ -1,6 +1,8 @@
 from typing import Literal
 
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
+
+from app.schemas.document import DocumentInfo
 
 
 class SessionRequest(BaseModel):
@@ -11,5 +13,5 @@ class SessionInfo(BaseModel):
     status: Literal["active"]
     expires_after_idle_seconds: int
     idle_seconds_remaining: int
-    document: dict | None = None
+    documents: list[DocumentInfo] = Field(default_factory=list)
     limits: dict[str, int]

@@ -25,7 +25,7 @@ class Settings(BaseSettings):
     #Document limits
     MAX_FILE_MB: int = 10
     MAX_PAGES: int = 30
-    MAX_DOCS_PER_SESSION: int = 1
+    MAX_DOCS_PER_SESSION: int = 10
 
     #Chunking configuration
     CHUNK_SIZE: int = 800

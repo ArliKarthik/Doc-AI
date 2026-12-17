@@ -62,17 +62,31 @@ class VectorStore:
             points=points
         )
 
-    def search(self, session_id, vector, top_k):
+    def search(self, session_id, vector, top_k, document_ids=None):
+
+        if document_ids is not None and not document_ids:
+            return []
+
+        filters = [
+            models.FieldCondition(
+                key="session_id",
+                match=models.MatchValue(value=session_id)
+            )
+        ]
+
+        if document_ids is not None:
+            filters.append(
+                models.FieldCondition(
+                    key="document_id",
+                    match=models.MatchAny(any=document_ids)
+                )
+            )
+
         results = self.client.query_points(
             collection_name=self.collection_name,
             query=vector.tolist(),
             query_filter=models.Filter(
-                must=[
-                    models.FieldCondition(
-                        key="session_id",
-                        match=models.MatchValue(value=session_id)
-                    )
-                ]
+                must=filters
             ),
             limit=top_k,
             with_payload=True
@@ -80,12 +94,16 @@ class VectorStore:
 
         return results.points
 
-    def delete_document(self, document_id):
+    def delete_document(self, session_id, document_id):
         self.client.delete(
             collection_name=self.collection_name,
             points_selector=models.FilterSelector(
                 filter=models.Filter(
                     must=[
+                        models.FieldCondition(
+                            key="session_id",
+                            match=models.MatchValue(value=session_id)
+                        ),
                         models.FieldCondition(
                             key="document_id",
                             match=models.MatchValue(value=document_id)
