@@ -1,9 +1,11 @@
 from datetime import datetime, timezone
 
-from fastapi import APIRouter, HTTPException, Request, Response
+from fastapi import APIRouter, Depends, HTTPException, Request, Response
 
 from app.config import settings
+from app.dependencies import get_ingestion_service
 from app.schemas.session import SessionInfo, SessionRequest
+from app.services.ingestion_service import IngestionService
 from app.stores.session_store import session_store
 
 router = APIRouter()
@@ -96,11 +98,26 @@ def ping_session(request: Request) -> SessionInfo:
     )
 
 
-def end_session(request: Request, response: Response):
+def end_session(
+    request: Request,
+    response: Response,
+    ingestion_service: IngestionService,
+):
     session_id = request.cookies.get("session_id")
 
     if session_id:
-        session_store.delete(session_id)
+        session = session_store.get(session_id)
+
+        if session:
+            # Delete all documents belonging to this session
+            for document in session.documents.copy():
+                ingestion_service.delete_document(
+                    session=session,
+                    document_id=document.id,
+                )
+
+            # Delete the session from memory
+            session_store.delete(session_id)
 
     response.delete_cookie(key="session_id")
     response.status_code = 204
@@ -114,6 +131,7 @@ async def manage_session(
     payload: SessionRequest,
     request: Request,
     response: Response,
+    ingestion_service: IngestionService = Depends(get_ingestion_service),
 ):
     if payload.action == "start":
         return start_session(request, response)
@@ -122,7 +140,7 @@ async def manage_session(
         return ping_session(request)
 
     if payload.action == "end":
-        return end_session(request, response)
+        return end_session(request, response, ingestion_service)
 
     raise HTTPException(
         status_code=400,

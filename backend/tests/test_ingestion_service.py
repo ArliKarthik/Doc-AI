@@ -910,3 +910,92 @@ def test_ingest_document_does_not_add_document_when_validation_fails():
         )
 
     assert session.documents == []
+
+
+
+def test_delete_document_successfully():
+    # Arrange: create fake document metadata
+    document = SimpleNamespace(
+        id="document-123",
+        filename="sample.pdf",
+        file_type=".pdf",
+        status="completed",
+    )
+
+    session = SimpleNamespace(
+        id="session-123",
+        documents=[document],
+    )
+
+    # Mock vector storage
+    class FakeVectorStore:
+        def __init__(self):
+            self.deleted_documents = []
+
+        def delete_document(self, session_id, document_id):
+            self.deleted_documents.append(
+                (session_id, document_id)
+            )
+
+    # Mock file storage
+    class FakeFileStore:
+        def __init__(self):
+            self.deleted_documents = []
+
+        def delete_document(self, session_id, document_id):
+            self.deleted_documents.append(
+                (session_id, document_id)
+            )
+
+    fake_vector_store = FakeVectorStore()
+    fake_file_store = FakeFileStore()
+
+    service = IngestionService(
+        file_store=fake_file_store,
+        vector_store=fake_vector_store,
+        embedding_model=None,
+    )
+
+    # Act: delete the document
+    result = service.delete_document(
+        session=session,
+        document_id="document-123",
+    )
+
+    # Assert: verify successful deletion
+    assert result is True
+
+    assert fake_vector_store.deleted_documents == [
+        ("session-123", "document-123")
+    ]
+
+    assert fake_file_store.deleted_documents == [
+        ("session-123", "document-123")
+    ]
+
+    assert session.documents == []
+
+
+
+def test_delete_document_returns_404_when_not_found():
+    # Arrange: create a session without documents
+    session = SimpleNamespace(
+        id="session-123",
+        documents=[],
+    )
+
+    service = IngestionService(
+        file_store=None,
+        vector_store=None,
+        embedding_model=None,
+    )
+
+    # Act and Assert: deleting an unknown document should fail
+    with pytest.raises(HTTPException) as exc_info:
+        service.delete_document(
+            session=session,
+            document_id="unknown-document",
+        )
+
+    assert exc_info.value.status_code == 404
+    assert exc_info.value.detail == "Document not found."

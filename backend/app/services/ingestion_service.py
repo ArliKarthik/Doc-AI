@@ -211,3 +211,39 @@ class IngestionService:
                 session.documents.remove(document)
 
             raise
+
+    
+    def delete_document(self, session, document_id: str):
+        # Step 1: Find the document in the current session
+        document = next(
+            (
+                doc
+                for doc in session.documents
+                if doc.id == document_id
+            ),
+            None,
+        )
+
+        # Step 2: Return 404 if the document doesn't exist
+        if document is None:
+            raise HTTPException(
+                status_code=404,
+                detail="Document not found.",
+            )
+
+        # Step 3: Delete document vectors from Qdrant
+        self.vector_store.delete_document(
+            session.id,
+            document_id,
+        )
+
+        # Step 4: Delete original file and extracted text
+        self.file_store.delete_document(
+            session.id,
+            document_id,
+        )
+
+        # Step 5: Remove document metadata from session
+        session.documents.remove(document)
+
+        return True
