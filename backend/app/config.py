@@ -3,10 +3,9 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 
 class Settings(BaseSettings):
 
-    #claude API congiiguration
-    ANTHROPIC_API_KEY: str
-    CLAUDE_MODEL: str
-    CLAUDE_REWRITE_MODEL: str
+    # Gemini API configuration
+    GEMINI_API_KEY: str
+    GEMINI_MODEL: str
 
     #Embedding configuration
     EMBEDDING_MODEL: str = "sentence-transformers/all-MiniLM-L6-v2"

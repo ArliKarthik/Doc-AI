@@ -34,7 +34,7 @@ async def upload_document(
 
 
 @router.get("/documents", response_model=list[DocumentInfo])
-async def list_documents(
+def list_documents(
     session: Session = Depends(get_session),
 ):
     return session.documents
